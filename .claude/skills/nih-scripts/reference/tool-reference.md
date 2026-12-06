@@ -115,18 +115,16 @@ perl normalize_bedGraph <factor> <multiply|divide> <bg1> [bg2 ... bgN]
 Gene-list × bin metagene/heatmap matrix: for each gene-list feature and each relative bin,
 compute total/average/density/coverage of hit-file values intersecting that bin.
 
-> **2026-11:** a byte-identical **`make_heatmap_optimized.cpp`** now ships beside the original
-> (same CLI/output; `~2–13×` faster serial, scaling with gene-list size), and `make_heatmap`'s own
-> README was rewritten for clarity (two modes — single file vs strand-split `-p`/`-m` — and
-> standardized "signal track"/"feature list" vocabulary). A second tier,
-> **`make_heatmap_optimized_parallel.cpp`**, is multi-threaded and **byte-identical to the original
-> at every `-t`** (not just `-t 1`): the original/`_optimized` accumulate under one global lock, so
-> their `-t N` is slower than `-t 1` now that matching is cheap; `_parallel` removes the lock
-> (file-ordered delta replay + parallel output). It's a drop-in for the pipelines' hard-coded
-> `-t 6` (pipeline2, pauseIndex) — ~2× over `_optimized -t6`, ~13× over the original `-t6`,
-> ~1.4–2× over `_optimized` serial (memory-bandwidth-bound). The CLI below is unchanged and
-> applies to all three. See `make_heatmap/README_optimized_parallel.md`,
-> `make_heatmap/README_optimized.md`, `make_heatmap/NUMERICS.md`, and `make_heatmap/README.md`.
+> **2026-11/12:** a byte-identical **`make_heatmap_optimized.cpp`** now ships beside the original
+> (same CLI/output), and `make_heatmap`'s own README was rewritten for clarity (two modes — single
+> file vs strand-split `-p`/`-m` — and standardized "signal track"/"feature list" vocabulary).
+> **Nomenclature (2026-12):** `make_heatmap_optimized` is now the **multi-threaded** build and is
+> **byte-identical to the original at every `-t`** (not just `-t 1`) — file-ordered delta replay +
+> parallel output remove the global lock that made the old serial build's `-t N` slower than `-t 1`.
+> It's the drop-in for the pipelines' hard-coded `-t 6` (pipeline2, pauseIndex), ~13× over the
+> original at `-t 6`. (This build was formerly `make_heatmap_optimized_parallel`; the earlier
+> serial-only `~2–13×` intermediate that held the `_optimized` name is **archived**.) The CLI below
+> is unchanged. See `make_heatmap/README_optimized.md`, `make_heatmap/NUMERICS.md`, `make_heatmap/README.md`.
 
 **Four command-line forms:**
 ```
@@ -178,18 +176,13 @@ g++ -O3 -o make_heatmap make_heatmap.cpp -lpthread            # Linux (original)
 g++ -O3 -o make_heatmap make_heatmap_OSX.cpp -stdlib=libstdc++ # macOS (original; make_heatmap_OSX.cpp)
 g++ -O3 -o make_heatmap make_heatmap.cpp -DSINGLE             # no-pthreads single-threaded
 ```
-**Optimized variant (byte-identical, ~2–13× faster — prefer for new work):**
-```
-g++ -O3 -std=c++11 -pthread -static-libstdc++ -static-libgcc \
-    -o make_heatmap_optimized make_heatmap_optimized.cpp      # one source, Linux + macOS
-g++ -O3 -std=c++11 -DSINGLE -o make_heatmap_optimized make_heatmap_optimized.cpp  # no-pthreads
-```
-**Parallel variant (byte-identical at *every* `-t`, multi-threaded — for reserved-core `-t N` jobs):**
+**Optimized variant — now the canonical `make_heatmap_optimized`: multi-threaded, byte-identical to
+the original at *every* `-t` (built from the former `_optimized_parallel` source):**
 ```
 g++ -O3 -std=c++11 -static -pthread \
-    -o make_heatmap_optimized_parallel make_heatmap_optimized_parallel.cpp && \
-    strip make_heatmap_optimized_parallel                       # full-static + stripped (committed build)
-g++ -O3 -std=c++11 -DSINGLE -o make_heatmap_optimized_parallel make_heatmap_optimized_parallel.cpp  # serial, == _optimized
+    -o make_heatmap_optimized make_heatmap_optimized.cpp && \
+    strip make_heatmap_optimized                                 # full-static + stripped (committed build)
+g++ -O3 -std=c++11 -DSINGLE -o make_heatmap_optimized make_heatmap_optimized.cpp  # pthread-free serial == the archived intermediate
 ```
 Validate with `tests/run_parallel.sh` (byte-identity at `-t 1/2/4`); contract + the global-lock
 analysis are in `make_heatmap/NUMERICS.md`.

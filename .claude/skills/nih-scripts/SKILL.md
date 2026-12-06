@@ -49,21 +49,18 @@ byte-diff test harness under its `tests/`: `trim_and_filter_{PE,SE}_optimized.pl
 unpack-based quality loop), `bedgraphs2stdBedGraph_optimized` (streaming k-way merge, ~110×
 less peak RAM), `extract_fragments_optimized.pl` (Guttman-Rösler sort → deterministic BED
 order), `bowtie2stdBedGraph_optimized.pl` (byte-identical SAM→5'-bedGraph drop-in, same modes),
-and `make_heatmap_optimized.cpp` (windowed feature lookup + cached table pointer +
-manual parsing → **~2–13× faster**, scaling with gene count; `std::unordered_map`, no tr1 →
-one source for Linux+macOS; byte-identical at `-t 1`, validated by a golden-master harness).
-make_heatmap has a **second tier, `make_heatmap_optimized_parallel.cpp`** — multi-threaded and
-**byte-identical to the original at *every* `-t`** (not just `-t 1`): it replays each cell's
-bin updates in input-file order and formats output in parallel, so float sums match the serial
-run bit-for-bit. It exists because the original/`_optimized` accumulate under one global lock,
-so once the windowed lookup made matching cheap their `-t N` runs *slower* than `-t 1`; the
-pipelines hard-code `-t 6` (pipeline2 + pauseIndex), where `_parallel` is a drop-in ~2× over
-`_optimized -t6` / ~13× over the original `-t6` (memory-bandwidth-bound → ~1.4–2× over
-`_optimized` serial). Validated by `tests/run_parallel.sh` (byte-identity at `-t 1/2/4`).
+and `make_heatmap_optimized.cpp` — now the **multi-threaded** build and **byte-identical to the
+original at *every* `-t`** (not just `-t 1`): windowed feature lookup + cached table pointer, with
+each cell's bin updates replayed in input-file order and output formatted in parallel so float sums
+match bit-for-bit (`std::unordered_map`, no tr1 → one source for Linux+macOS). It is the drop-in for
+the pipelines' hard-coded `-t 6` (pipeline2 + pauseIndex), ~13× over the original at `-t 6`; validated
+by `tests/run_parallel.sh` (byte-identity at `-t 1/2/4`). **Nomenclature (2026-12):** this threaded
+build is now the single canonical `make_heatmap_optimized` (it was `make_heatmap_optimized_parallel`);
+the earlier serial-only `~2–13×` intermediate that held the `_optimized` name is **archived**.
 `normalize_bedGraph` is intentionally **not** optimized — already O(1)-streaming optimal in
 Perl (a C rewrite was ~7× but judged not worth leaving the family's in-language pattern).
-Prefer the `_optimized` build in serial work and `_optimized_parallel` where cores are reserved
-(`-t N`); keep calling the originals where a pinned `/n/data1` binary path matters until swapped.
+Use `make_heatmap_optimized` and pass `-t N` (it parallelizes correctly); keep calling the originals
+where a pinned `/n/data1` binary path matters until swapped.
 
 Full per-tool CLI, option matrix, and I/O: `reference/tool-reference.md`.
 
@@ -96,14 +93,13 @@ make_heatmap -p F.bedGraph -m R.bedGraph genelist.txt out.matrix -b c -- -500 5 
   to avoid network calls.
 - `make_heatmap` is C++: a **committed prebuilt Linux binary** is shipped; recompile with
   `g++ -O3 -o make_heatmap make_heatmap.cpp -lpthread` if it won't run. Prefer the modern
-  `make_heatmap_optimized.cpp` — `g++ -O3 -std=c++11 -pthread -static-libstdc++ -static-libgcc
-  -o make_heatmap_optimized make_heatmap_optimized.cpp` (std::unordered_map → one source for
-  Linux+macOS, no tr1 / no `-stdlib=libstdc++`; static libstdc++ makes a portable `/n/data1`
-  binary that needs no `gcc` module loaded at run time). `gcc/14` on O2 is fine; the `-std`
-  level is semantic-only here. Never `-ffast-math`/`-march=native` (FP reproducibility).
-  For the threaded tier: `g++ -O3 -std=c++11 -static -pthread -o make_heatmap_optimized_parallel
-  make_heatmap_optimized_parallel.cpp && strip …` (full-static + stripped, as the committed
-  binary is built; `-DSINGLE` builds a pthread-free serial binary identical to `_optimized`).
+  `make_heatmap_optimized.cpp` (the canonical **threaded** build) — `g++ -O3 -std=c++11 -static
+  -pthread -o make_heatmap_optimized make_heatmap_optimized.cpp && strip make_heatmap_optimized`
+  (full-static + stripped, as the committed binary is built; std::unordered_map → one source for
+  Linux+macOS, no tr1; a portable `/n/data1` binary that needs no `gcc` module loaded at run time).
+  `gcc/14` on O2 is fine; the `-std` level is semantic-only. Never `-ffast-math`/`-march=native`
+  (FP reproducibility). (A `-DSINGLE` compile yields a pthread-free serial binary — that was the
+  **archived** serial-only intermediate; not needed now the threaded build is canonical.)
 - Reference data: bundled chrom-size files for **hg19, hg38, mm9, mm10, dm3** (in both
   `bowtie2stdbedgraph/` and `extract_fragments/`). Full list in `reference/tool-reference.md`.
 
