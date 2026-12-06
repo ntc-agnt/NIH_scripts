@@ -184,7 +184,7 @@ g++ -O3 -std=c++11 -static -pthread \
     strip make_heatmap_optimized                                 # full-static + stripped (committed build)
 g++ -O3 -std=c++11 -DSINGLE -o make_heatmap_optimized make_heatmap_optimized.cpp  # pthread-free serial == the archived intermediate
 ```
-Validate with `tests/run_parallel.sh` (byte-identity at `-t 1/2/4`); contract + the global-lock
+Validate with `tests/run_optimized.sh` (byte-identity at `-t 1/2/4`); contract + the global-lock
 analysis are in `make_heatmap/NUMERICS.md`.
 
 Uses `std::unordered_map` (no tr1 → no separate OSX source, no `-stdlib=libstdc++`). Static

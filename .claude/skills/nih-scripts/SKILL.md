@@ -54,7 +54,7 @@ original at *every* `-t`** (not just `-t 1`): windowed feature lookup + cached t
 each cell's bin updates replayed in input-file order and output formatted in parallel so float sums
 match bit-for-bit (`std::unordered_map`, no tr1 → one source for Linux+macOS). It is the drop-in for
 the pipelines' hard-coded `-t 6` (pipeline2 + pauseIndex), ~13× over the original at `-t 6`; validated
-by `tests/run_parallel.sh` (byte-identity at `-t 1/2/4`). **Nomenclature (2026-12):** this threaded
+by `tests/run_optimized.sh` (byte-identity at `-t 1/2/4`). **Nomenclature (2026-12):** this threaded
 build is now the single canonical `make_heatmap_optimized` (it was `make_heatmap_optimized_parallel`);
 the earlier serial-only `~2–13×` intermediate that held the `_optimized` name is **archived**.
 `normalize_bedGraph` is intentionally **not** optimized — already O(1)-streaming optimal in
