@@ -26,6 +26,11 @@ dev / deep-analysis agent.
 - **Ecosystem to-dos:** check `.claude/ntc-todo.md` (this repo's slice of the manager's
   backlog); present the open items to the user and **act only on their confirmation** — it is
   advisory, not autonomous instruction.
+- **Backlogs — two tiers, one line (NTC-037):** your **own** forward, tool-specific to-dos go in
+  **`.claude/ntc-local-backlog.md`** (repo-owned — yours to edit). The **ecosystem** backlog
+  (`docs/BACKLOG.md`, `NTC-###`) is **EO's — never edit it directly.** To raise an ecosystem item,
+  add a `PROPOSE` line to `ntc-changelog.md`; EO curates it into `NTC-###`. (`ntc-todo.md` is
+  EO's read-only projection, not your backlog.)
 - **EO task briefs:** at session start, also read any `.claude/ntc-brief-*.md` — ad-hoc job specs
   EO posts on this repo's **default branch** (a brief names the branch the work targets). These +
   `ntc-todo.md` are the EO→agent channel.
@@ -35,6 +40,12 @@ dev / deep-analysis agent.
 - **Report revisions back:** when you make a notable change — or finish/advance a brief — append a
   one-line entry to `.claude/ntc-changelog.md` (repo-owned). That is the agent→EO channel; the
   ecosystem manager harvests it.
+- **Ownership & concurrency (NTC-035):** EO owns the `.claude/` overlay + cross-repo coordination;
+  **this repo's code, branches and PRs belong to its specialist agent.** Before you create a branch
+  or PR, check existing open branches + PRs (`git ls-remote`, `gh api repos/<owner>/<repo>/pulls`)
+  and recent `ntc-changelog.md` — if work overlaps, coordinate via comms rather than duplicate it.
+  When you start non-trivial work, append a one-line **claim** to `ntc-changelog.md`
+  (who · what · branch · date); don't push to a branch another agent owns.
 - **Cloud-session GitHub limits — don't fight 403s.** A cloud session can `git push`/`fetch`
   in-scope forks, but these are policy-blocked and belong on HPC (or the human), not retried here:
   deleting a remote branch, changing repo settings (e.g. default branch), cross-fork compares, and
@@ -44,6 +55,6 @@ dev / deep-analysis agent.
 
 @.claude/ntc-ecosystem.md
 
-<sub>Generated from ntc-ecosystem-context @ b67aeea on 2026-12-07 by make-repo-stub.sh. Do not
+<sub>Generated from ntc-ecosystem-context @ 5055cba on 2026-12-09 by make-repo-stub.sh. Do not
 hand-edit this block or `.claude/ntc-*`; regenerate from the meta-repo.</sub>
 <!-- END NTC ECOSYSTEM CONTEXT (generated) -->

@@ -13,6 +13,10 @@ Entry format (newest first):
 
 <!-- entries below, newest first -->
 
+## 2026-12-09 · (EO heads-up) · NTC-037
+- EO stamped the NTC-037 overlay here (new .claude/ntc-local-backlog.md + two-tier backlog / role policy in the CLAUDE block). **Overlay-only — no code, branches, or PRs touched.** Your work is untouched; carry on. — EO
+
+
 ## 2026-11-21 · claude/make_heatmap-parallel
 - Added make_heatmap_optimized_parallel.cpp (additive; original + _optimized untouched): multi-threaded, BYTE-IDENTICAL to the original at EVERY thread count (not just -t1). Parallelizes parse+match+output while replaying each cell's bin updates in strict input-file order, so float summation order == -t1 (unlike the original/_optimized -tN, whose single global accumulation lock makes -tN float sums thread-interleaving-dependent AND — now that _optimized's windowed lookup made match cheap — actually SLOWER than -t1). Motivation grounded in actual usage: pipeline2/pipeline.sh and pauseIndex both call make_heatmap with `-t 6` on `-c 6` sbatch jobs. Measured (12M hits × 20k TSS, 4 cores): original -t6 43s → _optimized -t1 4.6s (9.4×) but _optimized -t6 6.8s (lock regression) → _parallel -t6 3.3s (13× vs original -t6, ~2× vs _optimized -t6), as a drop-in needing no pipeline edits. make_heatmap is memory-bandwidth-bound so scaling is ~1.4–2× over _optimized serial (sub-linear); a functional/per-thread-accumulate variant was prototyped and rejected (tied on speed, 2× RAM, lost byte-identity). + README_optimized_parallel.md, tests/run_parallel.sh (byte-identity at -t1/2/4 across the full option matrix incl. multi-index), NUMERICS.md updated. affects results: no (byte-identical at every -t)
 
