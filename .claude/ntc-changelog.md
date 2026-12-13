@@ -40,3 +40,6 @@ Entry format (newest first):
 
 ## 2026-11-18 · claude/add-trim_and_filter_optimized
 - Added trim_and_filter_PE_optimized.pl + trim_and_filter_SE_optimized.pl (byte-identical drop-in additions; originals unchanged): quality-average hot loop rewritten with unpack("%32C*") instead of per-base substr/ord, ~8.5x faster; + README_optimized.md and tests/ (byte-diff + throughput incl. cutadapt reference); affects results: no
+
+## 2026-12-13 · (EO) · NTC-039 test-kit pilot
+Scaffolded the shared test kit (tests/_ntckit + layout + run-tests.sh + CI); generic examples run GREEN. Adopt per `ntc-brief-test-adoption.md`. Overlay+tests scaffold only; your tool code/branches untouched. — EO
