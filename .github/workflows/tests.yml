@@ -17,5 +17,16 @@ jobs:
           sudo apt-get install -y bats
           # pytest / Rscript only if this repo has those layers:
           command -v python3 >/dev/null && pip install --quiet pytest || true
+      - name: Guard the vendored kit (no local hand-edits to tests/_ntckit)
+        run: |
+          ref=.claude/skills/ntc-test-kit/kit
+          if [ -d "$ref" ]; then
+            for sub in lib fixtures; do
+              diff -r "$ref/$sub" "tests/_ntckit/$sub" \
+                || { echo "::error::tests/_ntckit/$sub drifted from the canonical kit — re-sync via EO, don't hand-edit"; exit 1; }
+            done
+          else
+            echo "canonical kit overlay not present (prod checkout?) — skipping drift guard"
+          fi
       - name: Run fast layers
         run: bash tests/run-tests.sh
