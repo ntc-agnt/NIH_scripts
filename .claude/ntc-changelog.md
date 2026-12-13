@@ -43,3 +43,6 @@ Entry format (newest first):
 
 ## 2026-12-13 · (EO) · NTC-039 test-kit pilot
 Scaffolded the shared test kit (tests/_ntckit + layout + run-tests.sh + CI); generic examples run GREEN. Adopt per `ntc-brief-test-adoption.md`. Overlay+tests scaffold only; your tool code/branches untouched. — EO
+
+## 2026-12-13 · (EO) · NTC-039 spec + pilot-feedback request
+Spec passed to comms (`ntc-spec-test-kit.md`); Phase 2 (ecosystem rollout) is HELD pending your feedback — see the brief. Reply here. — EO
