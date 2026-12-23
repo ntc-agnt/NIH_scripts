@@ -13,6 +13,44 @@ Entry format (newest first):
 
 <!-- entries below, newest first -->
 
+## 2026-12-26 · (external bug report — via prepareBrowser agent, srg8) · PROPOSE → EO relay to NIH_scripts agent
+> No NIH_scripts code touched here — this is a comms-only bug note for EO to relay to the
+> NIH_scripts specialist. Reporter is the prepareBrowser agent; found via a failed pB bigWig
+> conversion (lingwood PRO-seq run). Do not treat as a NIH-agent self-entry.
+- **BUG — binned bedGraph "first-bin overlap" in `bowtie2stdBedGraph.pl`.** The binned-output
+  branch of `sort_tables_alt` (`bowtie2stdbedgraph/bowtie2stdBedGraph.pl:388-390`) emits each
+  bin as `start=$_->[1]-1; end=start+$bin_size`. Together with the first-bin clamp
+  `$temp=1 if (...)<1` (`:132` plus, `:144` minus), the FIRST bin prints `[0,bin_size)`
+  (e.g. `0 10`) while every later bin is uniformly shifted −1 → `[B-1, B-1+bin_size)`
+  (e.g. `9 19`). The first bin's exclusive end (base 9) is re-covered by the second bin's
+  start (9) → a **1-base overlap, structurally only ever between bins 1 and 2**, which
+  `bedGraphToBigWig` rejects. Reproduced byte-for-byte against the NTC wiki example
+  (`chrUn_gl000211  0 10` / `chrUn_gl000211  9 19`).
+- **Why intermittent / ChrUn_*/ChrM:** a bedGraph only emits covered bins, so the collision
+  needs BOTH bin0 (0–9) and bin1 (10–19) populated — common at the dense starts of small
+  contigs, rare on big chromosomes (empty first ~20 bp). Matches every reported instance.
+- **`extract_fragments.pl` already carries the fix** (`extract_fragments/extract_fragments.pl:166`,
+  `$end-- if $_==1` → first bin `[0,9)`); the same correction was **never ported to
+  `bowtie2stdBedGraph`'s binned path.** The wiki's `sed 's/\t0\t10\t/\t0\t9\t/'` workaround
+  is exactly extract_fragments' behavior applied post-hoc.
+- **Byte-identity caveat (flagged by srg8 — important):** the bug is faithfully preserved in
+  the `*_optimized` sibling by design (`bowtie2stdBedGraph_optimized.pl:412-414` is identical),
+  i.e. byte-identity testing *retained* the error. A real fix is therefore a **deliberate
+  behavior change that breaks byte-identity**: it must land in BOTH the original and
+  `_optimized`, regenerate the byte-diff golden, and be flagged **affects results: yes**
+  (first-bin end 10→9; removes an illegal overlap — scientifically a 1-bp trim of bin0 only).
+- **Secondary audit (maybe intended, NIH agent's call):** the uniform −1 shift puts *all* bins
+  1 bp left of the natural 10-bp grid (starts/ends end in `9`). Visible in a real pB forward
+  3pr file: `R15_F._normD4.45._nFiles2.3pr.bin10.bedGraph`, e.g. `chrY 90844409 90844419 …`.
+  Decide whether to regrid or leave as-is.
+- **Open questions for the NIH agent (need pipeline2 + cluster-side confirmation):** (1) which
+  tool bins pipeline2's 3pr/5pr `bin10` bedGraphs — `bowtie2stdBedGraph` (buggy) or
+  `extract_fragments` (fixed)? The affected file is forward-strand 3pr, yet overlaps are
+  reported *more common on reverse* tracks — pin down the strand/end geometry. (2) The same
+  R15 forward file reportedly "does not hit chr13 as expected" — confirm whether a chromosome
+  is actually missing (possible data loss, or the bigWig build simply aborting at the first
+  overlap before later chromosomes). affects results: n/a (report only).
+
 ## 2026-12-09 · (EO heads-up) · NTC-037
 - EO stamped the NTC-037 overlay here (new .claude/ntc-local-backlog.md + two-tier backlog / role policy in the CLAUDE block). **Overlay-only — no code, branches, or PRs touched.** Your work is untouched; carry on. — EO
 
